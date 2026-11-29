@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102a43">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Cycling Progress V2</title>
+<style>
+:root{--bg:#f3f6f9;--card:#fff;--ink:#172b4d;--muted:#607080;--line:#dce4ec;--blue:#1769aa;--green:#16845b;--orange:#b96b12;--red:#b83232}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#102a43;color:#fff;padding:22px 18px 18px;position:sticky;top:0;z-index:5}
+header h1{font-size:22px;margin:0 0 4px}header p{margin:0;color:#d6e3ef;font-size:13px}
+nav{display:flex;gap:7px;overflow:auto;padding:10px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:77px;z-index:4}
+nav button{white-space:nowrap;border:0;border-radius:20px;padding:9px 13px;background:#edf2f7;color:var(--ink);font-weight:650}
+nav button.active{background:#1769aa;color:#fff}
+main{max-width:900px;margin:auto;padding:14px}
+section{display:none}section.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;margin:0 0 12px;box-shadow:0 2px 7px #18324a0a}
+h2{font-size:19px;margin:2px 0 12px}h3{font-size:16px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{padding:12px;border-radius:11px;background:#f1f6fa}.metric strong{display:block;font-size:23px}.metric span{font-size:12px;color:var(--muted)}
+label{display:block;font-weight:650;font-size:13px;margin:10px 0 5px}
+input,select,textarea{width:100%;border:1px solid #cbd6e1;border-radius:9px;padding:11px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:75px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.primary,.action{border:0;border-radius:10px;padding:12px 15px;background:var(--blue);color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+button.secondary{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:#fff;color:var(--ink);font-weight:650}
+button.danger{background:#fff0f0;color:var(--red);border:1px solid #f1cccc}
+small,.muted{color:var(--muted)}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#e8f2fb;color:#175b91;font-size:11px;font-weight:750}
+.good{color:var(--green)}.warn{color:var(--orange)}.bad{color:var(--red)}
+.session{border-left:4px solid var(--blue);padding:10px 12px;background:#f7fafc;border-radius:8px;margin:8px 0}
+.session strong{display:block}.session small{display:block;margin-top:3px}
+.bar{height:9px;background:#e6edf3;border-radius:9px;overflow:hidden}.bar>i{display:block;height:100%;background:#21865d}
+.list{padding-left:19px;margin:8px 0}.list li{margin:7px 0}
+footer{padding:20px;text-align:center;color:var(--muted);font-size:12px}
+.hidden{display:none!important}
+@media(min-width:650px){main{padding:20px}.grid.four{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>🚴 Cycling Progress V2</h1><p>Ton entraînement s'adapte à tes séances réelles et à tes objectifs 2027.</p></header>
+<nav>
+<button class="active" data-tab="home">Accueil</button><button data-tab="plan">Programme</button><button data-tab="log">Ajouter séance</button><button data-tab="history">Historique</button><button data-tab="profile">Profil & sauvegarde</button>
+</nav>
+<main>
+<section id="home" class="active">
+<div class="card">
+<h2>Ta feuille de route 2027</h2>
+<div class="grid">
+<div class="metric"><strong>6 juin</strong><span>Tour du Bout du Monde · 160 km</span></div>
+<div class="metric"><strong>~8 juillet</strong><span>Cinglés du Ventoux · 3 montées</span></div>
+<div class="metric"><strong id="ftpMetric">220 W</strong><span>FTP de référence</span></div>
+<div class="metric"><strong id="wkgMetric">3,67</strong><span>W/kg estimés</span></div>
+</div>
+</div>
+<div class="card">
+<h2>Cette semaine</h2>
+<div class="grid">
+<div class="metric"><strong id="weekHours">0 h</strong><span>Vélo réalisé</span></div>
+<div class="metric"><strong id="weekLoad">0</strong><span>Charge vélo (min × RPE)</span></div>
+<div class="metric"><strong id="weekDplus">0 m</strong><span>Dénivelé enregistré</span></div>
+<div class="metric"><strong id="weekSessions">0</strong><span>Séances tous sports</span></div>
+</div>
+<label>Progression vers ton volume de référence (7 h vélo)</label><div class="bar"><i id="weekBar" style="width:0%"></i></div><small id="weekCaption">Les activités enregistrées alimentent ce bilan.</small>
+</div>
+<div class="card">
+<h2>Prochaine séance conseillée</h2>
+<div id="recommendation"></div>
+<p class="muted" style="font-size:12px">Suggestion indicative basée sur tes données saisies. Elle ne remplace pas un entraîneur ni un avis médical.</p>
+</div>
+<div class="card">
+<h2>État de récupération</h2>
+<div id="recoverySummary">Renseigne ton état de récupération dans l'onglet Programme pour affiner les propositions.</div>
+</div>
+<div class="card">
+<h2>Objectifs et phases</h2>
+<div id="phase"></div>
+</div>
+</section>
+<section id="plan">
+<div class="card">
+<h2>Programme adaptatif</h2>
+<p>La proposition évolue après chaque séance enregistrée. Les sorties extérieures peuvent remplacer une séance HT si elles apportent une charge comparable.</p>
+<div id="weekPlan"></div>
+</div>
+<div class="card">
+<h2>Récupération et charge de vie</h2>
+<p class="muted">À renseigner plusieurs fois par semaine, particulièrement après une journée de travail physique.</p>
+<div class="row">
+<div><label for="sleep">Sommeil (heures)</label><input id="sleep" type="number" min="0" max="14" step=".5" value="7"></div>
+<div><label for="fatigue">Fatigue générale (0–10)</label><input id="fatigue" type="number" min="0" max="10" value="3"></div>
+<div><label for="pain">Douleur aine / psoas / bas-ventre (0–10)</label><input id="pain" type="number" min="0" max="10" value="0"></div>
+<div><label for="workload">Charge du travail physique (0–10)</label><input id="workload" type="number" min="0" max="10" value="3"></div>
+</div>
+<label for="recoveryNote">Notes</label><textarea id="recoveryNote" placeholder="Sommeil, sensations, travail, douleur..."></textarea>
+<button class="primary" id="saveRecovery">Enregistrer mon état</button>
+<p id="recoveryMsg" class="muted"></p>
+</div>
+<div class="card">
+<h2>Comment l'adaptation fonctionne</h2>
+<ul class="list">
+<li>Charge de séance estimée par durée × effort ressenti (RPE), avec distinction entre vélo, course à pied et renforcement.</li>
+<li>Une séance extérieure remplace une séance prévue si elle apporte le travail attendu ; elle ne s'ajoute pas artificiellement.</li>
+<li>Fatigue, travail physique, sommeil et douleur modulent la séance proposée.</li>
+<li>Une hausse de charge n'est jamais imposée : le volume augmente seulement si la récupération le permet.</li>
+<li>Pas d'intervalles intenses ni de travail de force à basse cadence tant que les douleurs ne sont pas clarifiées.</li>
+</ul>
+</div>
+</section>
+<section id="log">
+<div class="card">
+<h2>Enregistrer une séance</h2>
+<form id="sessionForm">
+<div class="row">
+<div><label for="sport">Activité</label><select id="sport"><option value="Vélo extérieur">Vélo extérieur</option><option value="Home trainer">Vélo home trainer</option><option value="Course à pied">Course à pied</option><option value="Renforcement">Renforcement</option></select></div>
+<div><label for="date">Date</label><input id="date" type="date" required></div>
+<div><label for="duration">Durée (minutes)</label><input id="duration" type="number" min="1" max="1000" required></div>
+<div><label for="rpe">Effort ressenti (0–10)</label><input id="rpe" type="number" min="0" max="10" value="3" required></div>
+<div><label for="distance">Distance (km, facultatif)</label><input id="distance" type="number" min="0" step=".1"></div>
+<div><label for="dplus">Dénivelé positif (m)</label><input id="dplus" type="number" min="0" step="1"></div>
+<div><label for="power">Puissance moyenne (W)</label><input id="power" type="number" min="0"></div>
+<div><label for="np">Puissance normalisée (W)</label><input id="np" type="number" min="0"></div>
+<div><label for="hr">FC moyenne (bpm)</label><input id="hr" type="number" min="0"></div>
+<div><label for="cadence">Cadence moyenne (tr/min)</label><input id="cadence" type="number" min="0"></div>
+<div><label for="sessionPain">Douleur pendant/après (0–10)</label><input id="sessionPain" type="number" min="0" max="10" value="0"></div>
+<div><label for="sessionFeel">Sensation</label><select id="sessionFeel"><option>Facile</option><option>Normale</option><option>Difficile</option><option>Très difficile</option></select></div>
+</div>
+<label for="notes">Commentaires</label><textarea id="notes" placeholder="Parcours, météo, sensations, travail réalisé..."></textarea>
+<button class="primary" type="submit">Enregistrer la séance</button>
+</form>
+<p id="logMsg" class="muted"></p>
+</div>
+</section>
+<section id="history">
+<div class="card"><h2>Historique des séances</h2><div id="historyList"></div></div>
+<div class="card"><h2>Évolution récente</h2><div id="trend"></div></div>
+</section>
+<section id="profile">
+<div class="card">
+<h2>Ton profil cycliste</h2>
+<div class="row">
+<div><label for="age">Âge</label><input id="age" type="number" value="52"></div>
+<div><label for="weight">Poids (kg)</label><input id="weight" type="number" step=".1" value="60"></div>
+<div><label for="ftp">FTP (W)</label><input id="ftp" type="number" value="220"></div>
+<div><label for="targetFtp">FTP cible indicative (W)</label><input id="targetFtp" type="number" value="240"></div>
+<div><label for="weeklyTarget">Volume vélo cible (h/semaine)</label><input id="weeklyTarget" type="number" step=".5" value="7"></div>
+<div><label for="maxHr">FC max connue (bpm)</label><input id="maxHr" type="number" value="182"></div>
+</div>
+<button class="primary" id="saveProfile">Enregistrer le profil</button>
+<p class="muted">Valeurs initiales reprises de nos échanges. À modifier si elles ont changé.</p>
+</div>
+<div class="card">
+<h2>Sauvegarde et transfert</h2>
+<p>Les données restent dans le stockage local de ce navigateur. Exporte régulièrement une sauvegarde JSON et conserve-la dans un endroit sûr.</p>
+<button class="primary" id="export">Exporter ma sauvegarde</button>
+<label for="importFile">Importer une sauvegarde JSON</label><input id="importFile" type="file" accept="application/json,.json">
+<p id="backupMsg" class="muted"></p>
+</div>
+<div class="card">
+<h2>À propos de la V2</h2>
+<p>Cette version est une application web installable (PWA), utilisable hors connexion après son premier chargement. Elle ne synchronise pas automatiquement Strava, Garmin, MyWhoosh ou Apple Santé. Elle ne remplace pas une évaluation médicale.</p>
+<p><strong>Confidentialité :</strong> les séances et informations de récupération restent sur l'appareil, sauf si tu exportes ou partages toi-même le fichier de sauvegarde. Ne dépose jamais une sauvegarde personnelle dans un dépôt public.</p>
+</div>
+</section>
+</main>
+<footer>Cycling Progress V2 · Programme indicatif · Données stockées sur cet appareil</footer>
+<script>
+const KEY='cyclingProgressV2';
+const today=new Date(); const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+let state=JSON.parse(localStorage.getItem(KEY)||'null')||{profile:{age:52,weight:60,ftp:220,targetFtp:240,weeklyTarget:7,maxHr:182},sessions:[],recoveries:[]};
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function num(id){return Number(document.getElementById(id).value)||0}
+function weekStart(d=new Date()){let x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+function isThisWeek(s){return new Date(s.date+'T12:00:00')>=weekStart()&&new Date(s.date+'T12:00:00')<new Date(weekStart().getTime()+7*86400000)}
+function bike(s){return s.sport==='Vélo extérieur'||s.sport==='Home trainer'}
+function load(s){return Math.round(s.duration*s.rpe)}
+function daysTo(date){return Math.ceil((new Date(date+'T12:00:00')-new Date(iso(today)+'T12:00:00'))/86400000)}
+function phaseName(){let d=daysTo('2027-06-06');if(d>160)return 'Fondation : régularité et endurance';if(d>100)return 'Développement : seuil et endurance';if(d>45)return 'Spécifique 160 km : sorties longues et vallonnées';if(d>13)return 'Consolidation et affûtage pour le 160 km';if(d>=0)return 'Récupération et préparation de la cyclosportive';let v=daysTo('2027-07-08');if(v>21)return 'Récupération puis endurance spécifique Ventoux';if(v>7)return 'Spécifique Ventoux : montées longues et autonomie';if(v>=0)return 'Affûtage Ventoux';return 'Récupération post-objectifs et nouveau bilan'}
+function latestRecovery(){return state.recoveries.slice().sort((a,b)=>b.date.localeCompare(a.date))[0]}
+function adaptation(){
+ let rec=latestRecovery(),wk=state.sessions.filter(isThisWeek),bikeWeek=wk.filter(bike),totalBike=bikeWeek.reduce((a,s)=>a+s.duration,0),totalLoad=wk.reduce((a,s)=>a+load(s),0);
+ let fatigue=rec?rec.fatigue:0,pain=Math.max(rec?rec.pain:0,...wk.map(s=>s.pain||0)),work=rec?rec.workload:0,sleep=rec?rec.sleep:7;
+ let reason=[],level='normal';
+ if(pain>=3){level='easy';reason.push('douleur déclarée ≥ 3/10 : pas d’intensité, réduire ou suspendre le vélo si la douleur augmente et demander un avis médical.')}
+ else if(fatigue>=7||work>=8||sleep<5){level='easy';reason.push('fatigue élevée, travail physique important ou sommeil insuffisant.')}
+ else if(fatigue>=5||work>=6||sleep<6){level='moderate';reason.push('récupération moyenne : séance raccourcie et facile.')}
+ else reason.push('aucun signal de récupération défavorable renseigné ; rester progressif.');
+ let recent=state.sessions.filter(s=>daysTo(s.date)<=7&&daysTo(s.date)>=0),hard=recent.filter(s=>s.rpe>=7).length;
+ if(hard>=2){level='easy';reason.push('au moins deux séances difficiles sur les 7 derniers jours.')}
+ let recText,detail;
+ if(level==='easy'){recText='Repos ou 30–45 min très faciles';detail='Pas de séance intense. Mobilité douce uniquement si bien tolérée. Réévalue les symptômes avant de reprendre.'}
+ else if(level==='moderate'){recText='45–60 min d’endurance facile';detail='Reste en aisance respiratoire, cadence naturelle. Évite les intervalles et les gros braquets.'}
+ else if(totalBike<90){recText='45–60 min d’endurance Z2';detail='Séance facile pour construire la régularité. Si tu es frais, ajoute quelques minutes, pas de sprint.'}
+ else if(hard>=1){recText='45–75 min faciles ou repos';detail='Tu as déjà réalisé un effort soutenu cette semaine : privilégie l’assimilation.'}
+ else if(totalBike<240){recText='60–90 min d’endurance, idéalement dehors';detail='Terrain souple à vallonné, effort régulier, sans chercher la performance.'}
+ else {recText='Sortie longue facile 90–150 min selon fraîcheur';detail='Travaille l’endurance et l’alimentation. Ne cherche pas à rattraper un volume manquant.'}
+ return {recText,detail,reason:reason.join(' '),level,totalBike,totalLoad};
+}
+function render(){
+ let p=state.profile;document.getElementById('ftpMetric').textContent=p.ftp+' W';document.getElementById('wkgMetric').textContent=(p.ftp/p.weight).toFixed(2).replace('.',',');
+ let wk=state.sessions.filter(isThisWeek),bs=wk.filter(bike),mins=bs.reduce((a,s)=>a+s.duration,0),dplus=bs.reduce((a,s)=>a+(s.dplus||0),0);
+ document.getElementById('weekHours').textContent=(mins/60).toFixed(1).replace('.',',')+' h';document.getElementById('weekLoad').textContent=wk.reduce((a,s)=>a+load(s),0);document.getElementById('weekDplus').textContent=dplus+' m';document.getElementById('weekSessions').textContent=wk.length;
+ let pct=Math.min(100,mins/(p.weeklyTarget*60)*100);document.getElementById('weekBar').style.width=pct+'%';document.getElementById('weekCaption').textContent=Math.round(pct)+' % de ton volume hebdomadaire cible.';
+ let a=adaptation();document.getElementById('recommendation').innerHTML='<div class="session"><span class="pill">'+(a.level==='easy'?'PRUDENCE':a.level==='moderate'?'ALLÉGÉE':'PROPOSITION')+'</span><strong style="margin-top:8px">'+a.recText+'</strong><small>'+a.detail+'</small><small><b>Pourquoi :</b> '+a.reason+'</small></div>';
+ let r=latestRecovery();document.getElementById('recoverySummary').textContent=r?`Dernier bilan (${r.date}) : sommeil ${r.sleep} h · fatigue ${r.fatigue}/10 · douleur ${r.pain}/10 · travail ${r.workload}/10.`:'Aucun bilan de récupération enregistré.';
+ document.getElementById('phase').innerHTML='<strong>'+phaseName()+'</strong><p class="muted">Prochaine échéance : Tour du Bout du Monde, 6 juin 2027 (160 km). Puis Cinglés du Ventoux vers le 8 juillet 2027.</p>';
+ renderPlan();renderHistory();
+}
+function renderPlan(){
+ let a=adaptation(),wk=state.sessions.filter(isThisWeek),hours=wk.filter(bike).reduce((x,s)=>x+s.duration,0)/60;
+ let sessions=[
+ ['Lundi','Repos ou mobilité douce','Assimilation'],
+ ['Mardi','45–60 min HT facile','Endurance souple'],
+ ['Mercredi','Repos / récupération','Tenir compte du travail'],
+ ['Jeudi','45–60 min HT endurance','Cadence naturelle'],
+ ['Vendredi','Repos ou 30–45 min facile','Selon fatigue'],
+ ['Samedi','Sortie extérieure 1 h 30–3 h','Endurance vallonnée progressive'],
+ ['Dimanche','60–120 min facile','Endurance, ou repos après grosse sortie']
+ ];
+ if(a.level==='easy'){sessions=sessions.map(x=>[x[0],x[0]==='Samedi'?'Sortie facile courte uniquement si symptômes stables':'Repos / récupération',x[2]])}
+ else if(a.level==='moderate'){sessions=sessions.map(x=>[x[0],x[0]==='Samedi'?'Sortie extérieure facile 1 h 30–2 h':'Repos ou 30–45 min facile',x[2]])}
+ document.getElementById('weekPlan').innerHTML='<p><span class="pill">'+phaseName()+'</span></p><p><b>Vélo cette semaine :</b> '+hours.toFixed(1)+' h réalisées · <b>Charge sRPE :</b> '+a.totalLoad+'</p>'+sessions.map(x=>'<div class="session"><strong>'+x[0]+' — '+x[1]+'</strong><small>'+x[2]+'</small></div>').join('')+'<p class="muted">Le planning est une trame. Les séances déjà faites priment sur le calendrier : ne rattrape jamais une séance manquée.</p>';
+}
+function renderHistory(){
+ let arr=state.sessions.slice().sort((a,b)=>b.date.localeCompare(a.date));
+ document.getElementById('historyList').innerHTML=arr.length?arr.map(s=>'<div class="session"><strong>'+s.date+' · '+s.sport+' · '+s.duration+' min</strong><small>RPE '+s.rpe+'/10 · charge '+load(s)+' · D+ '+(s.dplus||0)+' m · douleur '+(s.pain||0)+'/10</small><small>'+(s.notes||'')+'</small><button class="secondary danger" onclick="deleteSession(\''+s.id+'\')">Supprimer</button></div>').join(''):'Aucune séance enregistrée pour le moment.';
+ let last=state.sessions.filter(s=>bike(s)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+ document.getElementById('trend').innerHTML=last.length?last.map(s=>'<p>'+s.date+' · '+s.sport+' · '+(s.duration/60).toFixed(1)+' h · '+(s.dplus||0)+' m D+ · '+load(s)+' points</p>').join(''):'Enregistre tes sorties pour voir tes tendances.';
+}
+window.deleteSession=id=>{if(confirm('Supprimer cette séance ?')){state.sessions=state.sessions.filter(s=>s.id!==id);save()}};
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active')}));
+document.getElementById('date').value=iso(today);
+document.getElementById('sessionForm').addEventListener('submit',e=>{e.preventDefault();let s={id:Date.now().toString(),sport:document.getElementById('sport').value,date:document.getElementById('date').value,duration:num('duration'),rpe:num('rpe'),distance:num('distance'),dplus:num('dplus'),power:num('power'),np:num('np'),hr:num('hr'),cadence:num('cadence'),pain:num('sessionPain'),feel:document.getElementById('sessionFeel').value,notes:document.getElementById('notes').value};state.sessions.push(s);save();e.target.reset();document.getElementById('date').value=iso(today);document.getElementById('rpe').value=3;document.getElementById('sessionPain').value=0;document.getElementById('logMsg').textContent='Séance enregistrée. Le bilan et la recommandation ont été actualisés.'});
+document.getElementById('saveRecovery').addEventListener('click',()=>{state.recoveries.push({date:iso(today),sleep:num('sleep'),fatigue:num('fatigue'),pain:num('pain'),workload:num('workload'),note:document.getElementById('recoveryNote').value});save();document.getElementById('recoveryMsg').textContent='Bilan enregistré.'});
+function fillProfile(){let p=state.profile;for(let k of ['age','weight','ftp','targetFtp','weeklyTarget','maxHr'])document.getElementById(k).value=p[k]}
+document.getElementById('saveProfile').addEventListener('click',()=>{for(let k of ['age','weight','ftp','targetFtp','weeklyTarget','maxHr'])state.profile[k]=num(k);save();alert('Profil enregistré.')});
+document.getElementById('export').addEventListener('click',()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cycling-progress-sauvegarde-'+iso(today)+'.json';a.click();URL.revokeObjectURL(a.href)});
+document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x.profile||!Array.isArray(x.sessions))throw Error('format');if(confirm('Importer cette sauvegarde et remplacer les données présentes ?')){state=x;save();fillProfile();document.getElementById('backupMsg').textContent='Sauvegarde importée.'}}catch(err){document.getElementById('backupMsg').textContent='Fichier invalide ou incompatible.'}});
+fillProfile();render();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
